@@ -1,5 +1,5 @@
 
-#include "lexer.h"
+#include "include/Scanner.h"
 
 int main(int argc, char *argv[])
 {
