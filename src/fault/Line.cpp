@@ -63,7 +63,8 @@ std::vector<Line> generateLines(const Circuit& circuit) {
     for (std::size_t i = 0; i < circuit.primary_outputs.size(); ++i) {
         NetId net_id = circuit.primary_outputs[i];
 
-        if (net_id >= circuit.nets.size()) {
+        if (net_id < 0 ||
+            static_cast<std::size_t>(net_id) >= circuit.nets.size()) {
             throw std::invalid_argument(
                 "Invalid primary output NetId."
             );
@@ -84,7 +85,7 @@ std::vector<Line> generateLines(const Circuit& circuit) {
     for (std::size_t i = 0; i < circuit.nets.size(); ++i) {
         const Net& net = circuit.nets[i];
 
-        if (net.id != i) {
+        if (net.id != static_cast<NetId>(i)) {
             throw std::invalid_argument(
                 "Net ID does not match its position."
             );
@@ -106,6 +107,31 @@ std::vector<Line> generateLines(const Circuit& circuit) {
         const std::size_t total_fanouts =
             net.fanouts.size() + (is_primary_output ? 1 : 0);
 
+        // Validate all fanout connections.
+        for (const FanoutConnection& fanout : net.fanouts) {
+            if (fanout.gate_id < 0 ||
+                static_cast<std::size_t>(fanout.gate_id) >= circuit.gates.size()) {
+                throw std::invalid_argument(
+                    "Invalid gate ID in fanout connection."
+                );
+            }
+
+            const Gate& gate = circuit.gates[fanout.gate_id];
+
+            if (fanout.input_index < 0 ||
+                static_cast<std::size_t>(fanout.input_index) >= gate.inputs.size()) {
+                throw std::invalid_argument(
+                    "Invalid gate input index."
+                );
+            }
+
+            if (gate.inputs[fanout.input_index] != net.id) {
+                throw std::invalid_argument(
+                    "Fanout connection does not match gate input."
+                );
+            }
+        }
+
         // A branch is needed when the net has multiple destinations.
         if (total_fanouts <= 1) {
             continue;
@@ -113,18 +139,6 @@ std::vector<Line> generateLines(const Circuit& circuit) {
 
         // Generate a branch for every gate input connection.
         for (const FanoutConnection& fanout : net.fanouts) {
-            if (fanout.gate_id >= circuit.gates.size()) {
-                throw std::invalid_argument(
-                    "Invalid gate ID in fanout connection."
-                );
-            }
-
-            if (fanout.input_index < 0) {
-                throw std::invalid_argument(
-                    "Invalid gate input index."
-                );
-            }
-
             lines.push_back(
                 makeGateBranch(
                     net.id,
