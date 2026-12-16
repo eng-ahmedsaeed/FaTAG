@@ -1,0 +1,29 @@
+<program> ::= <statement-list>
+
+<statement-list> ::= { <statement> }
+
+<statement> ::= <input-declaration>
+              | <output-declaration>
+              | <gate-assignment>
+
+<input-declaration> ::= INPUT "(" <identifier> ")"
+
+<output-declaration> ::= OUTPUT "(" <identifier> ")"
+
+<gate-assignment> ::= <identifier> "=" <gate-call>
+
+<gate-call> ::= <gate-type> "(" <input-list> ")"
+
+<gate-type> ::= AND
+              | OR
+              | NAND
+              | NOR
+              | XOR
+              | XNOR
+              | NOT
+              | BUFF
+              | BUF
+
+<input-list> ::= <identifier> { "," <identifier> }
+
+<identifier> ::= WIRE

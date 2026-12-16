@@ -1,0 +1,30 @@
+letter = [a-z | A-Z]
+
+digit = [0-9]
+
+wireChar = letter | digit | _ | . | [ | ] | $
+
+WIRE = wireChar+
+
+WHITESPACE = blank | tab | newline | carriage_return
+
+COMMENT = # (any character except newline)*
+KEYWORD = INPUT | OUTPUT
+        | AND | OR | NAND | NOR
+        | XOR | XNOR | NOT | BUFF
+        | VDD | GND | DFF
+
+INPUT  = input
+OUTPUT = output
+AND    = and
+OR     = or
+NAND   = nand
+NOR    = nor
+XOR    = xor
+XNOR   = xnor
+NOT    = not
+BUFF   = buff | buf
+VDD    = vdd
+GND    = gnd
+DFF    = dff
+SPECIAL = = | , | ( | )

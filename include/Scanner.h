@@ -326,11 +326,7 @@ public:
 
         if (tokens.empty())
         {
-            return Token(
-                TokenType::END_OF_FILE,
-                "EOF",
-                line,
-                column);
+            throw runtime_error("No more tokens available!");
         }
 
         Token current = tokens.front();
