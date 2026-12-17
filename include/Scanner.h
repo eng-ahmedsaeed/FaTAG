@@ -1,6 +1,5 @@
-
-#ifndef Scanner_H
-#define Scanner_H
+#ifndef SCANNER_H
+#define SCANNER_H
 
 #include <iostream>
 #include <string>
@@ -61,14 +60,13 @@ struct Token
 };
 
 // ==========================================
-// 3. LEXER CLASS
+// 3. SCANNER CLASS
 // ==========================================
 
 class Scanner
 {
-
 private:
-    // DFA states
+
     enum class State
     {
         START,
@@ -76,7 +74,6 @@ private:
     };
 
     string source;
-
     size_t pos = 0;
 
     int line = 1;
@@ -84,331 +81,39 @@ private:
 
     queue<Token> tokens;
 
-    // --------------------------------------
-    // Character utilities
-    // --------------------------------------
+    char peek() const;
+    char consume();
 
-    char peek() const
-    {
-        if (pos >= source.length())
-            return '\0';
+    bool isWireChar(char c) const;
 
-        return source[pos];
-    }
+    static string toLower(string s);
 
-    char consume()
-    {
+    TokenType classifyWire(const string& word);
 
-        char c = source[pos++];
+    void addToken(
+        TokenType type,
+        const string& lexeme,
+        int tokenLine,
+        int tokenColumn
+    );
 
-        if (c == '\n')
-        {
-            line++;
-            column = 1;
-        }
-        else
-        {
-            column++;
-        }
-
-        return c;
-    }
-
-    bool isWireChar(char c) const
-    {
-
-        unsigned char uc = static_cast<unsigned char>(c);
-
-        return isalpha(uc) ||
-               isdigit(uc) ||
-               c == '_' ||
-               c == '.' ||
-               c == '[' ||
-               c == ']' ||
-               c == '$';
-    }
-
-    static string toLower(string s)
-    {
-
-        for (char &c : s)
-        {
-            c = static_cast<char>(
-                tolower(static_cast<unsigned char>(c)));
-        }
-
-        return s;
-    }
-
-    // --------------------------------------
-    // Keyword recognition
-    // --------------------------------------
-
-    TokenType classifyWire(const string &word)
-    {
-
-        static const unordered_map<string, TokenType> keywords = {
-
-            {"input", TokenType::INPUT},
-            {"output", TokenType::OUTPUT},
-
-            {"and", TokenType::AND},
-            {"or", TokenType::OR},
-            {"nand", TokenType::NAND},
-            {"nor", TokenType::NOR},
-            {"xor", TokenType::XOR},
-            {"xnor", TokenType::XNOR},
-            {"not", TokenType::NOT},
-            {"buff", TokenType::BUFF},
-            {"buf", TokenType::BUFF},
-
-            {"vdd", TokenType::VDD},
-            {"gnd", TokenType::GND},
-
-            {"dff", TokenType::DFF}};
-
-        string lowerWord = toLower(word);
-
-        auto it = keywords.find(lowerWord);
-
-        if (it != keywords.end())
-            return it->second;
-
-        return TokenType::WIRE;
-    }
-
-    // --------------------------------------
-    // Add token to queue
-    // --------------------------------------
-
-    void addToken(TokenType type,
-                  const string &lexeme,
-                  int tokenLine,
-                  int tokenColumn)
-    {
-
-        tokens.emplace(type, lexeme, tokenLine, tokenColumn);
-    }
-
-    // --------------------------------------
-    // DFA Scanner
-    // --------------------------------------
-
-    void scan()
-    {
-
-        State state = State::START;
-
-        while (pos < source.length())
-        {
-
-            state = State::START;
-
-            char c = peek();
-
-            int startLine = line;
-            int startColumn = column;
-
-            // ==================================
-            // START STATE
-            // ==================================
-
-            if (isspace(static_cast<unsigned char>(c)))
-            {
-                consume();
-                continue;
-            }
-
-            // Comments: # until end of line
-
-            if (c == '#')
-            {
-
-                while (pos < source.length() && peek() != '\n')
-                    consume();
-
-                continue;
-            }
-
-            // ==================================
-            // Transition START -> WIRE
-            // ==================================
-
-            if (isWireChar(c))
-            {
-
-                state = State::WIRE;
-
-                string lexeme;
-
-                while (pos < source.length() &&
-                       isWireChar(peek()))
-                {
-
-                    lexeme += consume();
-                }
-
-                // WIRE accepting state:
-                // Classify as keyword or normal WIRE.
-
-                TokenType type = classifyWire(lexeme);
-
-                addToken(type, lexeme, startLine, startColumn);
-
-                continue;
-            }
-
-            // ==================================
-            // SINGLE-CHARACTER TOKENS
-            // ==================================
-
-            switch (c)
-            {
-
-            case '=':
-                consume();
-                addToken(TokenType::EQUAL, "=", startLine, startColumn);
-                break;
-
-            case ',':
-                consume();
-                addToken(TokenType::COMMA, ",", startLine, startColumn);
-                break;
-
-            case '(':
-                consume();
-                addToken(TokenType::LEFT_BRACKET, "(", startLine, startColumn);
-                break;
-
-            case ')':
-                consume();
-                addToken(TokenType::RIGHT_BRACKET, ")", startLine, startColumn);
-                break;
-
-            default:
-
-                throw runtime_error(
-                    "Lexical Error at line " +
-                    to_string(line) +
-                    ", column " +
-                    to_string(column) +
-                    ": Invalid character '" + c + "'");
-            }
-        }
-
-        // End of input token
-
-        addToken(
-            TokenType::END_OF_FILE,
-            "EOF",
-            line,
-            column);
-    }
+    void scan();
 
 public:
-    // ======================================
-    // CONSTRUCTOR
-    // ======================================
 
-    explicit Scanner(const string &input)
-        : source(input)
-    {
+    explicit Scanner(const string& input);
 
-        scan();
-    }
+    Token popToken();
 
-    // ======================================
-    // POP TOKEN
-    // ======================================
+    bool hasTokens() const;
 
-    Token popToken()
-    {
-
-        if (tokens.empty())
-        {
-            throw runtime_error("No more tokens available!");
-        }
-
-        Token current = tokens.front();
-
-        tokens.pop();
-
-        return current;
-    }
-
-    // ======================================
-    // CHECK QUEUE
-    // ======================================
-
-    bool hasTokens() const
-    {
-        return !tokens.empty();
-    }
-
-    size_t remainingTokens() const
-    {
-        return tokens.size();
-    }
+    size_t remainingTokens() const;
 };
 
 // ==========================================
 // 4. TOKEN TYPE TO STRING
 // ==========================================
 
-inline string tokenTypeToString(TokenType type)
-{
-
-    switch (type)
-    {
-
-    case TokenType::INPUT:
-        return "INPUT";
-    case TokenType::OUTPUT:
-        return "OUTPUT";
-
-    case TokenType::AND:
-        return "AND";
-    case TokenType::OR:
-        return "OR";
-    case TokenType::NAND:
-        return "NAND";
-    case TokenType::NOR:
-        return "NOR";
-    case TokenType::XOR:
-        return "XOR";
-    case TokenType::XNOR:
-        return "XNOR";
-    case TokenType::NOT:
-        return "NOT";
-    case TokenType::BUFF:
-        return "BUFF";
-
-    case TokenType::VDD:
-        return "VDD";
-    case TokenType::GND:
-        return "GND";
-    case TokenType::DFF:
-        return "DFF";
-
-    case TokenType::WIRE:
-        return "WIRE";
-
-    case TokenType::EQUAL:
-        return "EQUAL";
-    case TokenType::COMMA:
-        return "COMMA";
-
-    case TokenType::LEFT_BRACKET:
-        return "LEFT_BRACKET";
-
-    case TokenType::RIGHT_BRACKET:
-        return "RIGHT_BRACKET";
-
-    case TokenType::END_OF_FILE:
-        return "EOF";
-    }
-
-    return "UNKNOWN";
-}
+string tokenTypeToString(TokenType type);
 
 #endif
