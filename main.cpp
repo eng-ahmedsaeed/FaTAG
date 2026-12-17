@@ -90,17 +90,54 @@ int main(int argc, char *argv[])
 
         cout << "\n========== SYNTAX TREE ==========\n";
 
-        Node<Token>* root = parser.getSyntaxTree();
+        Node<Token> *root = parser.getSyntaxTree();
 
         printTree(root);
 
         cout << "\n========== END OF TREE ==========\n";
+        // =====================================
+        // 5. CIRCUIT BUILDER TEST
+        // =====================================
+
+        cout << "\n========== CIRCUIT BUILDER TEST ==========\n";
+
+        Circuit circuit = parser.buildCircuit();
+
+        cout << "Circuit built successfully!\n";
+        cout << "Nets: " << circuit.nets.size() << '\n';
+        cout << "Gates: " << circuit.gates.size() << '\n';
+        cout << "Primary Inputs: " << circuit.primary_inputs.size() << '\n';
+        cout << "Primary Outputs: " << circuit.primary_outputs.size() << '\n';
+        cout << "Depth: " << circuit.depth << '\n';
     }
-    catch (const exception &e)
+
+catch (const exception &e)
+{
+    cerr << "\nERROR: " << e.what() << '\n';
+
+    string errorMessage = e.what();
+
+    if (errorMessage.find("E01") != string::npos ||
+        errorMessage.find("E02") != string::npos ||
+        errorMessage.find("E03") != string::npos ||
+        errorMessage.find("E10") != string::npos)
     {
-        cerr << "\nERROR: " << e.what() << '\n';
-        return 1;
+        return 2;
     }
+
+    if (errorMessage.find("E04") != string::npos ||
+        errorMessage.find("E05") != string::npos ||
+        errorMessage.find("E06") != string::npos ||
+        errorMessage.find("E07") != string::npos ||
+        errorMessage.find("E08") != string::npos ||
+        errorMessage.find("E09") != string::npos)
+    {
+        return 3;
+    }
+
+    return 1;
+
+}
 
     return 0;
 }
