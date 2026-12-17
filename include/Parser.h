@@ -9,6 +9,20 @@ class Parser
     Token token;
     Scanner scanner;
 
+    public:
+
+    explicit Parser(const string& source)
+        : scanner(source)
+    {
+        token = scanner.popToken();
+        syntaxtree = program();
+    }
+
+    Node<Token>* getSyntaxTree() const
+    {
+        return syntaxtree;
+    }
+
 private:
     void syntaxError(string errorCode, string message)
     {
