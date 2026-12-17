@@ -5,8 +5,9 @@
 #include <vector>
 #include <fstream>
 #include <sstream>
-#include "Parser.h"
-#include "Circuit.h"
+#include "../../include/Parser.h"
+#include "../../include/Circuit.h"
+
 
 using namespace std;
 
