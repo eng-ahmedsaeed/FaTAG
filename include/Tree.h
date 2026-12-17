@@ -1,3 +1,5 @@
+#ifndef TREE_H
+#define TREE_H
 #include <iostream>
 #include <vector>
 #include <string>
@@ -20,15 +22,18 @@ struct Node {
 
 // Templated print function
 template <typename T>
-void printTree(Node<T>* root, int depth = 0) {
-    if (root == nullptr) return;
+void printTree(Node<T>* root, int depth = 0)
+{
+    if (root == nullptr)
+        return;
 
-    for (int i = 0; i < depth; ++i) {
-        std::cout << "  ";
-    }
-    std::cout << "- " << root->data << "\n";
+    for (int i = 0; i < depth; i++)
+        std::cout << "    ";
 
-    for (Node<T>* child : root->children) {
+    std::cout << "- " << root->data.lexeme << "\n";
+
+    for (Node<T>* child : root->children)
+    {
         printTree(child, depth + 1);
     }
 }
@@ -42,5 +47,5 @@ void deleteTree(Node<T>* root) {
     }
     delete root;
 }
-
+#endif
 
