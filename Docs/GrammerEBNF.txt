@@ -1,4 +1,4 @@
-<program> ::= <statement-list>
+<program> ::= <statement-list> EOF
 
 <statement-list> ::= { <statement> }
 
@@ -22,7 +22,6 @@
               | XNOR
               | NOT
               | BUFF
-              | BUF
 
 <input-list> ::= <identifier> { "," <identifier> }
 
