@@ -64,7 +64,7 @@ struct Token
 // 3. LEXER CLASS
 // ==========================================
 
-class Lexer
+class Scanner
 {
 
 private:
@@ -310,7 +310,7 @@ public:
     // CONSTRUCTOR
     // ======================================
 
-    explicit Lexer(const string &input)
+    explicit Scanner(const string &input)
         : source(input)
     {
 
