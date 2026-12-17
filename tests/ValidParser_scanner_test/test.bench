@@ -1,0 +1,5 @@
+INPUT(A)
+INPUT(B)
+OUTPUT(C)
+
+C = AND(A,B)
