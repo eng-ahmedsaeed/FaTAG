@@ -1,0 +1,14 @@
+Error Code	Description
+E0	Unexpected end of file
+E1	Expected INPUT
+E2	Expected OUTPUT
+E3	Expected LEFT_BRACKET
+E4	Expected RIGHT_BRACKET
+E5	Expected WIRE
+E6	Expected EQUAL
+E7  Expected gate type
+E8	Expected COMMA
+E9	Expected input identifier
+E10	Expected gate call
+E11	Invalid statement
+E12	Unexpected token after program
