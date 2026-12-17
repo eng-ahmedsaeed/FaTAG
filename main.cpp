@@ -1,12 +1,20 @@
 
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include <vector>
+
 #include "include/Scanner.h"
+#include "include/Parser.h"
+#include "include/Tree.h"
+
+using namespace std;
 
 int main(int argc, char *argv[])
 {
-
     if (argc < 2)
     {
-        cout << "Usage: ./scanner <file.bench>\n";
+        cout << "Usage: ./compiler <file.bench>\n";
         return 1;
     }
 
@@ -25,30 +33,72 @@ int main(int argc, char *argv[])
 
     try
     {
+        // =====================================
+        // 1. SCANNER TEST
+        // =====================================
 
-        Lexer lexer(source);
+        Scanner scanner(source);
 
-        cout << "========== TOKENS ==========\n";
+        vector<Token> tokenStack;
 
-        while (lexer.hasTokens())
+        cout << "\n========== SCANNER TEST ==========\n";
+
+        while (scanner.hasTokens())
         {
+            Token currentToken = scanner.popToken();
 
-            Token token = lexer.popToken();
-
-            cout << "Type: " << tokenTypeToString(token.type)
-                 << " | Lexeme: " << token.lexeme
-                 << " | Line: " << token.line
-                 << " | Column: " << token.column
+            cout << "Type: " << tokenTypeToString(currentToken.type)
+                 << " | Lexeme: " << currentToken.lexeme
+                 << " | Line: " << currentToken.line
+                 << " | Column: " << currentToken.column
                  << '\n';
 
-            if (token.type == TokenType::END_OF_FILE)
+            tokenStack.push_back(currentToken);
+
+            if (currentToken.type == TokenType::END_OF_FILE)
                 break;
         }
+
+        // =====================================
+        // 2. STACK DRAFT TEST
+        // =====================================
+
+        cout << "\n========== TOKEN STACK TEST ==========\n";
+
+        for (int i = (int)tokenStack.size() - 1; i >= 0; i--)
+        {
+            cout << "| " << tokenTypeToString(tokenStack[i].type)
+                 << " : " << tokenStack[i].lexeme
+                 << " |\n";
+        }
+
+        cout << "========== END OF STACK ==========\n";
+
+        // =====================================
+        // 3. PARSER TEST
+        // =====================================
+
+        cout << "\n========== PARSER TEST ==========\n";
+
+        Parser parser(source);
+
+        cout << "Parsing completed successfully!\n";
+
+        // =====================================
+        // 4. SYNTAX TREE DISPLAY
+        // =====================================
+
+        cout << "\n========== SYNTAX TREE ==========\n";
+
+        Node<Token>* root = parser.getSyntaxTree();
+
+        printTree(root);
+
+        cout << "\n========== END OF TREE ==========\n";
     }
     catch (const exception &e)
     {
-
-        cerr << e.what() << '\n';
+        cerr << "\nERROR: " << e.what() << '\n';
         return 1;
     }
 
