@@ -5,16 +5,15 @@
 
 class Parser
 {
-    Node<Token> *syntaxtree;
-    Token token;
     Scanner scanner;
+    Token token;
+    Node<Token> *syntaxtree;
 
     public:
 
     explicit Parser(const string& source)
-        : scanner(source)
+        : scanner(source), token(scanner.popToken()), syntaxtree(nullptr)
     {
-        token = scanner.popToken();
         syntaxtree = program();
     }
 
@@ -33,16 +32,19 @@ private:
             ". Found: " + token.lexeme);
     }
     void match(TokenType type, string errorCode, string message)
+{
+    if (token.type == type)
     {
-        if (token.type == type)
+        if (token.type != TokenType::END_OF_FILE)
         {
             token = scanner.popToken();
         }
-        else
-        {
-            syntaxError(errorCode, message);
-        }
     }
+    else
+    {
+        syntaxError(errorCode, message);
+    }
+}
     Node<Token> *program()
     {
         Node<Token> *N = statement_list();
