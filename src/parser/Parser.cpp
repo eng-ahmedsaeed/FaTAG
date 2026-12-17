@@ -1,35 +1,45 @@
-#include "Parser.h"
-#include <Tree.h>
+#include "../../include/Parser.h"
+#include <stdexcept>
+#include <string>
+
+using std::runtime_error;
+using std::string;
+using std::to_string;
 
 // ================= CONSTRUCTOR =================
 
-Parser::Parser(const string& source)
-    : scanner(source), token(scanner.popToken()), syntaxtree(nullptr)
+Parser::Parser(const std::string &source)
+    : scanner(source),
+      token(scanner.popToken()),
+      syntaxtree(nullptr)
 {
     syntaxtree = program();
 }
 
 // ================= GET SYNTAX TREE =================
 
-Node<Token>* Parser::getSyntaxTree() const
+Node<Token> *Parser::getSyntaxTree() const
 {
     return syntaxtree;
 }
 
 // ================= ERROR HANDLING =================
-
-void Parser::syntaxError(string errorCode, string message)
+void Parser::syntaxError(ErrorCode errorCode, string message)
 {
-    throw runtime_error(
-        errorCode + ": " + message +
-        " at line " + to_string(token.line) +
-        ", column " + to_string(token.column) +
-        ". Found: " + token.lexeme);
+    Status status;
+
+    status.code = errorCode;
+    status.line = token.line;
+
+    status.message = message +
+                     " at column " + to_string(token.column) +
+                     ". Found: " + token.lexeme;
+
+    throw runtime_error(formatError(status));
 }
 
 // ================= MATCH =================
-
-void Parser::match(TokenType type, string errorCode, string message)
+void Parser::match(TokenType type, ErrorCode errorCode, string message)
 {
     if (token.type == type)
     {
@@ -46,27 +56,28 @@ void Parser::match(TokenType type, string errorCode, string message)
 
 // ================= PROGRAM =================
 
-Node<Token>* Parser::program()
+Node<Token> *Parser::program()
 {
-    Node<Token>* N = statement_list();
+    Node<Token> *N = statement_list();
 
-    match(TokenType::END_OF_FILE, "E0", "Expected end of file");
+    match(TokenType::END_OF_FILE, ErrorCode::E02, "Expected end of file");
 
     return N;
 }
 
 // ================= STATEMENT LIST =================
 
-Node<Token>* Parser::statement_list()
+Node<Token> *Parser::statement_list()
 {
-    Node<Token>* N = new Node<Token>(
-        Token(TokenType::END_OF_FILE, "STATEMENT_LIST", 0, 0));
+    Node<Token> *N = new Node<Token>(
+        Token(TokenType::STATEMENT_LIST, "STATEMENT_LIST", 0, 0));
 
     while (token.type == TokenType::INPUT ||
            token.type == TokenType::OUTPUT ||
-           token.type == TokenType::WIRE)
+           token.type == TokenType::WIRE ||
+           token.type == TokenType::DFF)
     {
-        Node<Token>* N2 = statement();
+        Node<Token> *N2 = statement();
         N->addChild(N2);
     }
 
@@ -75,7 +86,7 @@ Node<Token>* Parser::statement_list()
 
 // ================= STATEMENT =================
 
-Node<Token>* Parser::statement()
+Node<Token> *Parser::statement()
 {
     switch (token.type)
     {
@@ -87,31 +98,34 @@ Node<Token>* Parser::statement()
 
     case TokenType::WIRE:
         return gate_assignment();
+    case TokenType::DFF:
+        syntaxError(ErrorCode::E10, "Unsupported construct: DFF");
+        return nullptr;
 
     default:
-        syntaxError("E11", "Invalid statement");
+        syntaxError(ErrorCode::E02, "Invalid statement");
         return nullptr;
     }
 }
 
 // ================= INPUT DECLARATION =================
 
-Node<Token>* Parser::input_declaration()
+Node<Token> *Parser::input_declaration()
 {
-    Node<Token>* N = new Node<Token>(token);
+    Node<Token> *N = new Node<Token>(token);
 
-    match(TokenType::INPUT, "E1", "Expected INPUT");
+    match(TokenType::INPUT, ErrorCode::E02, "Expected INPUT");
 
     Token left = token;
-    match(TokenType::LEFT_BRACKET, "E3", "Expected '('");
+    match(TokenType::LEFT_BRACKET, ErrorCode::E02, "Expected '('");
     N->addChild(new Node<Token>(left));
 
     Token wire = token;
-    match(TokenType::WIRE, "E5", "Expected wire identifier");
+    match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
     N->addChild(new Node<Token>(wire));
 
     Token right = token;
-    match(TokenType::RIGHT_BRACKET, "E4", "Expected ')'");
+    match(TokenType::RIGHT_BRACKET, ErrorCode::E02, "Expected ')'");
     N->addChild(new Node<Token>(right));
 
     return N;
@@ -119,22 +133,22 @@ Node<Token>* Parser::input_declaration()
 
 // ================= OUTPUT DECLARATION =================
 
-Node<Token>* Parser::output_declaration()
+Node<Token> *Parser::output_declaration()
 {
-    Node<Token>* N = new Node<Token>(token);
+    Node<Token> *N = new Node<Token>(token);
 
-    match(TokenType::OUTPUT, "E2", "Expected OUTPUT");
+    match(TokenType::OUTPUT, ErrorCode::E02, "Expected OUTPUT");
 
     Token left = token;
-    match(TokenType::LEFT_BRACKET, "E3", "Expected '('");
+    match(TokenType::LEFT_BRACKET, ErrorCode::E02, "Expected '('");
     N->addChild(new Node<Token>(left));
 
     Token wire = token;
-    match(TokenType::WIRE, "E5", "Expected wire identifier");
+    match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
     N->addChild(new Node<Token>(wire));
 
     Token right = token;
-    match(TokenType::RIGHT_BRACKET, "E4", "Expected ')'");
+    match(TokenType::RIGHT_BRACKET, ErrorCode::E02, "Expected ')'");
     N->addChild(new Node<Token>(right));
 
     return N;
@@ -142,14 +156,14 @@ Node<Token>* Parser::output_declaration()
 
 // ================= GATE ASSIGNMENT =================
 
-Node<Token>* Parser::gate_assignment()
+Node<Token> *Parser::gate_assignment()
 {
-    Node<Token>* N = new Node<Token>(token);
+    Node<Token> *N = new Node<Token>(token);
 
-    match(TokenType::WIRE, "E5", "Expected wire identifier");
+    match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
 
     Token equal = token;
-    match(TokenType::EQUAL, "E6", "Expected '='");
+    match(TokenType::EQUAL, ErrorCode::E02, "Expected '='");
     N->addChild(new Node<Token>(equal));
 
     N->addChild(gate_call());
@@ -159,18 +173,18 @@ Node<Token>* Parser::gate_assignment()
 
 // ================= GATE CALL =================
 
-Node<Token>* Parser::gate_call()
+Node<Token> *Parser::gate_call()
 {
-    Node<Token>* N = gate_type();
+    Node<Token> *N = gate_type();
 
     Token left = token;
-    match(TokenType::LEFT_BRACKET, "E3", "Expected '('");
+    match(TokenType::LEFT_BRACKET, ErrorCode::E02, "Expected '('");
     N->addChild(new Node<Token>(left));
 
     N->addChild(input_list());
 
     Token right = token;
-    match(TokenType::RIGHT_BRACKET, "E4", "Expected ')'");
+    match(TokenType::RIGHT_BRACKET, ErrorCode::E02, "Expected ')'");
     N->addChild(new Node<Token>(right));
 
     return N;
@@ -178,9 +192,9 @@ Node<Token>* Parser::gate_call()
 
 // ================= GATE TYPE =================
 
-Node<Token>* Parser::gate_type()
+Node<Token> *Parser::gate_type()
 {
-    Node<Token>* N;
+    Node<Token> *N;
 
     switch (token.type)
     {
@@ -195,48 +209,230 @@ Node<Token>* Parser::gate_type()
 
         N = new Node<Token>(token);
 
-        match(token.type, "E7", "Expected gate type");
+        match(token.type, ErrorCode::E01, "Expected gate type");
 
         return N;
-
-    default:
-        syntaxError("E7", "Expected gate type");
+    case TokenType::DFF:
+        syntaxError(ErrorCode::E10, "Unsupported construct: DFF");
         return nullptr;
+    default:
+        syntaxError(ErrorCode::E01, "Unknown gate type");
+        return NULL;
     }
 }
 
 // ================= INPUT LIST =================
-
-Node<Token>* Parser::input_list()
+Node<Token> *Parser::input_list()
 {
-    Node<Token>* N = new Node<Token>(
+    Node<Token> *list = new Node<Token>(
         Token(TokenType::END_OF_FILE, "INPUT_LIST", 0, 0));
 
-    N->addChild(identifier());
+    // Allow empty input list
+    if (token.type == TokenType::RIGHT_BRACKET)
+    {
+        return list;
+    }
+
+    list->addChild(identifier());
 
     while (token.type == TokenType::COMMA)
     {
         Token comma = token;
 
-        match(TokenType::COMMA, "E8", "Expected comma in input list");
+        match(TokenType::COMMA, ErrorCode::E02,
+              "Expected comma in input list");
 
-        N->addChild(new Node<Token>(comma));
-
-        N->addChild(identifier());
+        list->addChild(new Node<Token>(comma));
+        list->addChild(identifier());
     }
 
-    return N;
+    return list;
 }
 
 // ================= IDENTIFIER =================
 
-Node<Token>* Parser::identifier()
+Node<Token> *Parser::identifier()
 {
-    Node<Token>* N;
+    Node<Token> *N;
 
     N = new Node<Token>(token);
 
-    match(TokenType::WIRE, "E5", "Expected wire identifier");
+    match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
 
     return N;
+}
+
+// ================= Build Circuit =================
+Circuit Parser::buildCircuit() const
+{
+    Circuit circuit;
+    Node<Token> *node = syntaxtree;
+    unordered_map<NetId, int> undrivenInputLines;
+
+    vector<pair<NetId, int>> outputDeclarations;
+
+    unordered_map<GateId, int> gateLines;
+
+    if (node == nullptr)
+    {
+        throw runtime_error(formatError(Status{ErrorCode::E02, 0, "Empty syntax tree"}));
+    }
+
+    auto throwStatus = [](const Status &status)
+    {
+        if (!status.ok())
+        {
+            throw runtime_error(formatError(status));
+        }
+    };
+
+    // Extract declarations first so gates and outputs can refer to declared nets.
+    for (Node<Token> *child : node->children)
+    {
+        if (child->data.type == TokenType::INPUT)
+        {
+            NetId id = circuit.getOrCreateNet(child->children[1]->data.lexeme);
+            throwStatus(circuit.markPrimaryInput(id, child->children[1]->data.line));
+        }
+        else if (child->data.type == TokenType::OUTPUT)
+        {
+            NetId id = circuit.getOrCreateNet(child->children[1]->data.lexeme);
+            throwStatus(circuit.markPrimaryOutput(id, child->children[1]->data.line));
+            outputDeclarations.push_back({id,
+                                          child->data.line});
+        }
+    }
+
+    if (circuit.primary_inputs.empty())
+    {
+        throw runtime_error(formatError(Status{ErrorCode::E09, 0, "No INPUT declaration"}));
+    }
+    if (circuit.primary_outputs.empty())
+    {
+        throw runtime_error(formatError(Status{ErrorCode::E09, 0, "No OUTPUT declaration"}));
+    }
+
+    // Extract gate assignments.
+    for (Node<Token> *child : node->children)
+    {
+        if (child->data.type != TokenType::WIRE)
+        {
+            continue;
+        }
+
+        NetId outputId = circuit.getOrCreateNet(child->data.lexeme);
+        Node<Token> *gateCall = child->children[1];
+      
+        GateType gateType;
+        switch (gateCall->data.type)
+        {
+        case TokenType::AND:
+            gateType = GateType::AND;
+            break;
+        case TokenType::OR:
+            gateType = GateType::OR;
+            break;
+        case TokenType::NAND:
+            gateType = GateType::NAND;
+            break;
+        case TokenType::NOR:
+            gateType = GateType::NOR;
+            break;
+        case TokenType::XOR:
+            gateType = GateType::XOR;
+            break;
+        case TokenType::XNOR:
+            gateType = GateType::XNOR;
+            break;
+        case TokenType::NOT:
+            gateType = GateType::NOT;
+            break;
+        case TokenType::BUFF:
+            gateType = GateType::BUFF;
+            break;
+        default:
+            throw runtime_error(formatError(Status{ErrorCode::E01, gateCall->data.line, "Unknown gate type"}));
+        }
+
+        Node<Token> *inputList = gateCall->children[1];
+        vector<NetId> inputs;
+        for (Node<Token> *inputNode : inputList->children)
+        {
+            if (inputNode->data.type == TokenType::WIRE)
+            {
+                NetId inputId =
+                    circuit.getOrCreateNet(inputNode->data.lexeme);
+
+                inputs.push_back(inputId);
+
+                if (undrivenInputLines.find(inputId) ==
+                    undrivenInputLines.end())
+                {
+                    undrivenInputLines[inputId] = inputNode->data.line;
+                }
+            }
+        }
+
+        GateId createdGateId = INVALID_ID;
+        throwStatus(circuit.addGate(gateType, inputs, outputId, createdGateId, gateCall->data.line));
+        gateLines[createdGateId] = child->data.line;
+    }
+
+    // Validate that primary outputs and all other gate inputs are driven.
+    for (const auto &output : outputDeclarations)
+    {
+        NetId outputId = output.first;
+        int outputLine = output.second;
+
+        const Net &net = circuit.nets[static_cast<size_t>(outputId)];
+
+        if (net.driver_gate_id == INVALID_ID &&
+            !net.is_primary_input)
+        {
+            throw runtime_error(formatError(
+                Status{
+                    ErrorCode::E06,
+                    outputLine,
+                    "OUTPUT declared for nonexistent net: " + net.name}));
+        }
+    }
+
+    for (const Net &net : circuit.nets)
+    {
+        if (!net.is_primary_input &&
+            net.driver_gate_id == INVALID_ID)
+        {
+            auto it = undrivenInputLines.find(net.id);
+
+            int errorLine = 0;
+
+            if (it != undrivenInputLines.end())
+            {
+                errorLine = it->second;
+            }
+
+            throw runtime_error(formatError(
+                Status{
+                    ErrorCode::E05,
+                    errorLine,
+                    "Undriven net: " + net.name}));
+        }
+    }
+    vector<GateId> cycleGates;
+    if (!circuit.finalize(cycleGates))
+    {
+        int errorLine = 0;
+
+        if (!cycleGates.empty())
+        {
+            errorLine = gateLines.at(cycleGates.front());
+        }
+
+        throw runtime_error(formatError(
+            Status{
+                ErrorCode::E07,
+                errorLine,
+                "Combinational loop"}));
+    }
+    return circuit;
 }

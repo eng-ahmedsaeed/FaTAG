@@ -1,38 +1,42 @@
 #ifndef PARSER_H
 #define PARSER_H
 
+#include <string>
 #include "Tree.h"
 #include "Scanner.h"
+#include "Circuit.h"
+#include "Common.h"
 
 class Parser
 {
 private:
     Scanner scanner;
     Token token;
-    Node<Token>* syntaxtree;
+    Node<Token> *syntaxtree;
 
-    void syntaxError(string errorCode, string message);
+    void syntaxError(ErrorCode errorCode, string message);
 
-    void match(TokenType type, string errorCode, string message);
+    void match(TokenType type, ErrorCode errorCode, string message);
 
-    Node<Token>* program();
-    Node<Token>* statement_list();
-    Node<Token>* statement();
+    Node<Token> *program();
+    Node<Token> *statement_list();
+    Node<Token> *statement();
 
-    Node<Token>* input_declaration();
-    Node<Token>* output_declaration();
+    Node<Token> *input_declaration();
+    Node<Token> *output_declaration();
 
-    Node<Token>* gate_assignment();
-    Node<Token>* gate_call();
-    Node<Token>* gate_type();
+    Node<Token> *gate_assignment();
+    Node<Token> *gate_call();
+    Node<Token> *gate_type();
 
-    Node<Token>* input_list();
-    Node<Token>* identifier();
+    Node<Token> *input_list();
+    Node<Token> *identifier();
 
 public:
-    explicit Parser(const string& source);
+    explicit Parser(const std::string &source);
 
-    Node<Token>* getSyntaxTree() const;
+    Node<Token> *getSyntaxTree() const;
+    Circuit buildCircuit() const;
 };
 
 #endif
