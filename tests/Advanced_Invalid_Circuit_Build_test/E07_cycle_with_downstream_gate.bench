@@ -1,0 +1,6 @@
+# N1 and N2 form a cycle; Y is downstream from that cycle.
+INPUT(A)
+OUTPUT(Y)
+N1 = NOT(N2)
+N2 = OR(N1, A)
+Y = BUFF(N1)

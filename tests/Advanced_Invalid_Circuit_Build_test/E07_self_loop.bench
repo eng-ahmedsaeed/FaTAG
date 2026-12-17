@@ -1,0 +1,4 @@
+# A gate directly feeds its own input.
+INPUT(A)
+OUTPUT(Y)
+Y = AND(A, Y)

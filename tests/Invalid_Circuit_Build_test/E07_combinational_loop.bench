@@ -1,0 +1,5 @@
+# E07: combinational cycle A -> B -> A
+INPUT(IN)
+OUTPUT(A)
+A = NOT(B)
+B = NOT(A)

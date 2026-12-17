@@ -1,0 +1,4 @@
+# E05: B is used as a gate input but has no driver or INPUT declaration
+INPUT(A)
+OUTPUT(Y)
+Y = AND(A, B)

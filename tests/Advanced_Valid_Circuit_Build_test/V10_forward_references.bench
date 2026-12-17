@@ -1,0 +1,7 @@
+# Gate outputs are defined after they are first used.
+INPUT(A)
+INPUT(B)
+OUTPUT(Y)
+Y = AND(N1, N2)
+N1 = NOT(A)
+N2 = OR(A, B)

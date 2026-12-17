@@ -1,0 +1,3 @@
+# Valid if a primary input may also be a primary output
+INPUT(A)
+OUTPUT(A)

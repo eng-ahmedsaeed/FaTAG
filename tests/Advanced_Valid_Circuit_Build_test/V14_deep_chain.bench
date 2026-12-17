@@ -1,0 +1,10 @@
+# A longer chain of combinational gates.
+INPUT(A)
+INPUT(B)
+OUTPUT(Y)
+N1 = AND(A, B)
+N2 = NOT(N1)
+N3 = BUFF(N2)
+N4 = OR(N3, A)
+N5 = NAND(N4, B)
+Y = XOR(N5, N2)

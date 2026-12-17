@@ -1,0 +1,11 @@
+# One intermediate net drives several gates.
+INPUT(A)
+INPUT(B)
+INPUT(C)
+OUTPUT(Y1)
+OUTPUT(Y2)
+OUTPUT(Y3)
+N1 = XOR(A, B)
+Y1 = AND(N1, C)
+Y2 = OR(N1, A)
+Y3 = NOT(N1)
