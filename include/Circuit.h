@@ -41,11 +41,20 @@ struct Circuit {
 
     // Adds a gate driving `output` from `inputs` (in netlist order).
     // Records the driver of the output net and one FanoutConnection per input pin.
-    GateId addGate(GateType type, const std::vector<NetId>& inputs, NetId output);
+    // Adds a gate after validating its input count and output driver.
+Status addGate(
+    GateType type,
+    const std::vector<NetId>& inputs,
+    NetId output,
+    GateId& createdGateId,
+    LineId line
+);
 
-    // Marks a net as a primary input / output and appends it in declared order.
-    void markPrimaryInput(NetId id);
-    void markPrimaryOutput(NetId id);
+
+// Marks a net as a primary input/output.
+// Returns E08 if the declaration is duplicated.
+Status markPrimaryInput(NetId id, LineId line);
+Status markPrimaryOutput(NetId id, LineId line);
 
     // Computes evaluation_order, levels and depth (Kahn's algorithm).
     // Returns true on success. If the circuit has a combinational loop it
