@@ -1,0 +1,33 @@
+
+Test                                             Type    S
+                                                         t
+                                                         a
+                                                         t
+                                                         u
+                                                         s
+----                                             ----    -
+valid_01_basic.bench                             VALID   P
+valid_02_all_binary_gates.bench                  VALID   P
+valid_03_unary_gates.bench                       VALID   P
+valid_04_multiple_inputs.bench                   VALID   P
+valid_05_gate_chain.bench                        VALID   P
+valid_06_empty_file.bench                        VALID   P
+valid_07_declarations_only.bench                 VALID   P
+valid_08_many_statements.bench                   VALID   P
+invalid_01_missing_input_right_parenthesis.bench INVALID P
+invalid_02_missing_output_identifier.bench       INVALID P
+invalid_03_trailing_comma.bench                  INVALID P
+invalid_04_missing_equal.bench                   INVALID P
+invalid_05_unknown_gate.bench                    INVALID P
+invalid_06_missing_gate_type.bench               INVALID P
+invalid_07_missing_gate_left_parenthesis.bench   INVALID P
+invalid_08_missing_gate_right_parenthesis.bench  INVALID P
+invalid_09_missing_first_input.bench             INVALID P
+invalid_10_missing_comma.bench                   INVALID P
+invalid_11_invalid_statement_start.bench         INVALID P
+invalid_12_missing_assignment_rhs.bench          INVALID P
+invalid_13_missing_input_left_parenthesis.bench  INVALID P
+invalid_14_double_comma.bench                    INVALID P
+
+
+
