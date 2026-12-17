@@ -41,7 +41,8 @@ enum class TokenType
     LEFT_BRACKET,
     RIGHT_BRACKET,
 
-    END_OF_FILE
+    END_OF_FILE,
+    STATEMENT_LIST
 };
 
 // ==========================================
@@ -114,6 +115,6 @@ public:
 // 4. TOKEN TYPE TO STRING
 // ==========================================
 
-string tokenTypeToString(TokenType type);
+ string tokenTypeToString(TokenType type);
 
 #endif
