@@ -257,3 +257,271 @@ bool Circuit::finalize(std::vector<GateId> &cycle_gates)
     }
     return false;
 }
+// ---------------------------------------------------------------------------
+// Stage 3 additions: connectivity support for line generation
+// ---------------------------------------------------------------------------
+
+int Circuit::fanoutCount(NetId id) const
+{
+    const Net &net = nets.at(static_cast<std::size_t>(id));
+
+    // Gate input pins driven by the net, plus 1 for a primary output tap.
+    return static_cast<int>(net.fanouts.size()) + (net.is_primary_output ? 1 : 0);
+}
+
+bool Circuit::hasBranches(NetId id) const
+{
+    return fanoutCount(id) > 1;
+}
+
+int Circuit::branchCount(NetId id) const
+{
+    return hasBranches(id) ? fanoutCount(id) : 0;
+}
+
+int Circuit::totalBranches() const
+{
+    int total = 0;
+
+    for (std::size_t i = 0; i < nets.size(); ++i)
+    {
+        total += branchCount(static_cast<NetId>(i));
+    }
+
+    return total;
+}
+
+int Circuit::lineCount() const
+{
+    return static_cast<int>(nets.size()) + totalBranches();
+}
+
+bool Circuit::validateConnectivity(std::string &error) const
+{
+    error.clear();
+
+    auto fail = [&error](const std::string &message)
+    {
+        error = message;
+        return false;
+    };
+
+    const std::size_t net_count = nets.size();
+    const std::size_t gate_count = gates.size();
+
+    // ---- nets: id matches position, name map is correct ----
+    for (std::size_t i = 0; i < net_count; ++i)
+    {
+        const Net &net = nets[i];
+
+        if (net.id != static_cast<NetId>(i))
+        {
+            return fail("net at position " + std::to_string(i) +
+                        " has id " + std::to_string(net.id));
+        }
+
+        const auto it = name_to_id.find(net.name);
+        if (it == name_to_id.end() || it->second != net.id)
+        {
+            return fail("name map does not match net '" + net.name + "'");
+        }
+    }
+
+    if (name_to_id.size() != net_count)
+    {
+        return fail("name map has " + std::to_string(name_to_id.size()) +
+                    " entries but the circuit has " + std::to_string(net_count) + " nets");
+    }
+
+    // ---- gates: id, input count, output driver, input net ids ----
+    // pin_offset[g] = index of gate g's first input pin in a flat pin array.
+    std::vector<std::size_t> pin_offset(gate_count + 1, 0);
+
+    for (std::size_t g = 0; g < gate_count; ++g)
+    {
+        const Gate &gate = gates[g];
+
+        if (gate.id != static_cast<GateId>(g))
+        {
+            return fail("gate at position " + std::to_string(g) +
+                        " has id " + std::to_string(gate.id));
+        }
+
+        if (!validInputCount(gate.type, gate.inputs.size()))
+        {
+            return fail("gate " + std::to_string(g) + " has an invalid number of inputs");
+        }
+
+        if (gate.output < 0 || static_cast<std::size_t>(gate.output) >= net_count)
+        {
+            return fail("gate " + std::to_string(g) + " has an invalid output net");
+        }
+
+        if (nets[static_cast<std::size_t>(gate.output)].driver_gate_id != gate.id)
+        {
+            return fail("net '" + nets[static_cast<std::size_t>(gate.output)].name +
+                        "' does not record gate " + std::to_string(g) + " as its driver");
+        }
+
+        for (NetId in : gate.inputs)
+        {
+            if (in < 0 || static_cast<std::size_t>(in) >= net_count)
+            {
+                return fail("gate " + std::to_string(g) + " has an invalid input net");
+            }
+        }
+
+        pin_offset[g + 1] = pin_offset[g] + gate.inputs.size();
+    }
+
+    // ---- nets: drivers ----
+    for (std::size_t i = 0; i < net_count; ++i)
+    {
+        const Net &net = nets[i];
+
+        if (net.driver_gate_id != INVALID_ID)
+        {
+            if (net.driver_gate_id < 0 ||
+                static_cast<std::size_t>(net.driver_gate_id) >= gate_count ||
+                gates[static_cast<std::size_t>(net.driver_gate_id)].output != net.id)
+            {
+                return fail("net '" + net.name + "' has an invalid driver gate");
+            }
+
+            if (net.is_primary_input)
+            {
+                return fail("primary input '" + net.name + "' is also driven by a gate");
+            }
+        }
+        else if (!net.is_primary_input)
+        {
+            return fail("net '" + net.name + "' is neither a primary input nor driven by a gate");
+        }
+    }
+
+    // ---- PI / PO lists match the net flags ----
+    {
+        std::vector<char> seen(net_count, 0);
+        std::size_t flagged = 0;
+
+        for (const Net &net : nets)
+        {
+            if (net.is_primary_input)
+            {
+                ++flagged;
+            }
+        }
+
+        for (NetId id : primary_inputs)
+        {
+            if (id < 0 || static_cast<std::size_t>(id) >= net_count)
+            {
+                return fail("primary input list contains an invalid net id");
+            }
+            if (!nets[static_cast<std::size_t>(id)].is_primary_input)
+            {
+                return fail("net '" + nets[static_cast<std::size_t>(id)].name +
+                            "' is in the primary input list but not flagged");
+            }
+            if (seen[static_cast<std::size_t>(id)])
+            {
+                return fail("net '" + nets[static_cast<std::size_t>(id)].name +
+                            "' appears twice in the primary input list");
+            }
+            seen[static_cast<std::size_t>(id)] = 1;
+        }
+
+        if (flagged != primary_inputs.size())
+        {
+            return fail("some nets are flagged as primary inputs but missing from the list");
+        }
+    }
+
+    {
+        std::vector<char> seen(net_count, 0);
+        std::size_t flagged = 0;
+
+        for (const Net &net : nets)
+        {
+            if (net.is_primary_output)
+            {
+                ++flagged;
+            }
+        }
+
+        for (NetId id : primary_outputs)
+        {
+            if (id < 0 || static_cast<std::size_t>(id) >= net_count)
+            {
+                return fail("primary output list contains an invalid net id");
+            }
+            if (!nets[static_cast<std::size_t>(id)].is_primary_output)
+            {
+                return fail("net '" + nets[static_cast<std::size_t>(id)].name +
+                            "' is in the primary output list but not flagged");
+            }
+            if (seen[static_cast<std::size_t>(id)])
+            {
+                return fail("net '" + nets[static_cast<std::size_t>(id)].name +
+                            "' appears twice in the primary output list");
+            }
+            seen[static_cast<std::size_t>(id)] = 1;
+        }
+
+        if (flagged != primary_outputs.size())
+        {
+            return fail("some nets are flagged as primary outputs but missing from the list");
+        }
+    }
+
+    // ---- fanouts: every gate input pin appears exactly once ----
+    std::vector<char> pin_seen(pin_offset[gate_count], 0);
+    std::size_t fanout_total = 0;
+
+    for (std::size_t i = 0; i < net_count; ++i)
+    {
+        const Net &net = nets[i];
+
+        for (const FanoutConnection &fc : net.fanouts)
+        {
+            if (fc.gate_id < 0 || static_cast<std::size_t>(fc.gate_id) >= gate_count)
+            {
+                return fail("net '" + net.name + "' has a fanout with an invalid gate id");
+            }
+
+            const Gate &gate = gates[static_cast<std::size_t>(fc.gate_id)];
+
+            if (fc.input_index < 0 ||
+                static_cast<std::size_t>(fc.input_index) >= gate.inputs.size())
+            {
+                return fail("net '" + net.name + "' has a fanout with an invalid input index");
+            }
+
+            if (gate.inputs[static_cast<std::size_t>(fc.input_index)] != net.id)
+            {
+                return fail("fanout of net '" + net.name + "' does not match the input of gate " +
+                            std::to_string(fc.gate_id));
+            }
+
+            const std::size_t pin = pin_offset[static_cast<std::size_t>(fc.gate_id)] +
+                                    static_cast<std::size_t>(fc.input_index);
+
+            if (pin_seen[pin])
+            {
+                return fail("net '" + net.name + "' lists input pin " +
+                            std::to_string(fc.input_index) + " of gate " +
+                            std::to_string(fc.gate_id) + " more than once");
+            }
+
+            pin_seen[pin] = 1;
+            ++fanout_total;
+        }
+    }
+
+    if (fanout_total != pin_offset[gate_count])
+    {
+        return fail("some gate input pins are missing from the fanout lists");
+    }
+
+    return true;
+}
