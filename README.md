@@ -1,110 +1,197 @@
-FaTA-G: Fault Analysis and Test Pattern Generation Tool
+# FaTA-G: Fault Analysis and Test Pattern Generation Tool
 
-FaTA-G reads a combinational gate-level netlist in ISCAS .bench format, models single stuck-at faults, simulates them, generates test patterns with PODEM, identifies undetectable faults and reports fault coverage.
+FaTA-G reads a combinational gate-level netlist in ISCAS `.bench` format, models single stuck-at faults, simulates them, generates test patterns using PODEM, identifies undetectable faults, and reports fault coverage.
 
-Requirements
-A C++17 compiler (g++ / MinGW-w64)
-CMake 3.14 or newer (only for the CMake build)
-Build
+## Requirements
 
-Windows PowerShell, from the project root:
+- A C++17 compiler (g++ / MinGW-w64).
+- CMake 3.14 or newer (only required for the CMake build).
 
-powershell
+## Build
+
+### Windows (PowerShell)
+
+Run from the project root:
+
+```powershell
 g++ -std=c++17 -O2 -Iinclude main.cpp (Get-ChildItem src -Recurse -Filter *.cpp).FullName -o fata-g.exe
+```
 
-Linux or macOS:
+### Linux / macOS
 
-bash
+```bash
 g++ -std=c++17 -O2 -Iinclude main.cpp src/*/*.cpp -o fata-g
+```
 
-With CMake:
+### Using CMake
 
-bash
+```bash
 cmake -S . -B build
 cmake --build build
-Usage
+```
+
+## Usage
+
+```text
 fata-g <netlist.bench> [options]
-Option	Default	Meaning
---mode atpg|faultsim	atpg	Generate patterns, or only simulate given vectors
---vectors <file>	none	Input vectors (required for faultsim; seed patterns in atpg)
---out <file>	<netlist>.report.txt	Text report
---json <file>	<netlist>.report.json	JSON report
---collapse equiv|none	equiv	Structural equivalence collapsing
---fill random|zero	random	How don't-care (X) inputs are filled
---seed <n>	1	Random seed
---backtrack-limit <n>	1000	PODEM backtrack limit per fault
---time-limit <sec>	60	Time budget for the run
---no-drop	off	List every detecting vector for each fault
+```
 
-<netlist> in the default report names is the netlist path without .bench.
+### Command-Line Options
 
-Examples (Windows)
-powershell
-# Generate test patterns for c17
+| Option | Default | Description |
+|---|---|---|
+| `--mode atpg\|faultsim` | `atpg` | Generate test patterns or only simulate supplied vectors. |
+| `--vectors <file>` | None | Input vectors (required for `faultsim`; optional seed patterns in `atpg`). |
+| `--out <file>` | `<netlist>.report.txt` | Output text report. |
+| `--json <file>` | `<netlist>.report.json` | Output JSON report. |
+| `--collapse equiv\|none` | `equiv` | Enable or disable structural equivalence fault collapsing. |
+| `--fill random\|zero` | `random` | Determines how don't-care (`X`) inputs are filled. |
+| `--seed <n>` | `1` | Random number generator seed. |
+| `--backtrack-limit <n>` | `1000` | PODEM backtracking limit per fault. |
+| `--time-limit <sec>` | `60` | Time budget for the run. |
+| `--no-drop` | Off | Disable fault dropping in the final simulation. |
+
+The default report filenames use the netlist path without the `.bench` extension.
+
+## Examples
+
+### Windows (PowerShell)
+
+Generate test patterns for the `c17` circuit:
+
+```powershell
 .\fata-g.exe benchmarks\c17.bench
+```
 
-# Evaluate all faults without collapsing, using zero fill
+Evaluate all faults without collapsing and use zero filling:
+
+```powershell
 .\fata-g.exe benchmarks\c17.bench --collapse none --fill zero
+```
 
-# Simulate your own vectors
+Simulate user-provided test vectors:
+
+```powershell
 .\fata-g.exe benchmarks\c17.bench --mode faultsim --vectors my_vectors.txt
-Vector file format
+```
 
-One vector per line, one character (0, 1, x or X) per primary input, in the declared INPUT order. Whitespace is ignored and # starts a comment.
+## Vector File Format
 
+The vector file contains one pattern per line. Each character (`0`, `1`, `x`, or `X`) represents one primary input, following the declared `INPUT` order.
+
+- Whitespace is ignored.
+- `#` starts a comment.
+- The vector length must match the number of primary inputs.
+
+Example:
+
+```text
 # G1 G2 G3 G6 G7
 11110
 001x0
-Exit codes
-Code	Meaning
-0	Success, including runs with aborted faults
-1	Usage or I/O error
-2	Netlist syntax error (E01, E02, E03, E10)
-3	Netlist semantic error (E04 to E09)
+```
 
-On an error, one line is written to stderr and no report is produced.
+## Exit Codes
 
-Report
+| Code | Meaning |
+|---|---|
+| `0` | Successful execution, including runs with aborted faults. |
+| `1` | Usage or I/O error. |
+| `2` | Netlist syntax error (E01, E02, E03, E10). |
+| `3` | Netlist semantic error (E04–E09). |
 
-The text report contains circuit statistics, the fault list, test generation results, coverage analysis, a detection table and the test vectors. The JSON file holds the same results under circuit, faults, atpg, coverage, detection_table and vectors.
+On an error, the program writes one error line to `stderr` and does not produce a report.
 
-Fault coverage: FC = D / T
-Test coverage: TC = D / (T - U)
-ATPG effectiveness: AE = (D + U) / T
+## Reports
 
-D is detected, U is proven undetectable, A is aborted and T = D + U + A. In faultsim mode, faults not detected by the vectors are counted as aborted.
+FaTA-G generates two reports:
 
-Algorithms
-Parsing: a scanner produces tokens and a recursive-descent parser builds a syntax tree, then the circuit. Errors carry a code and, where applicable, a line number.
-Levelization: Kahn's topological sort sets the evaluation order and gate levels, and detects combinational loops.
-Lines and faults: every net is a stem, and nets with more than one destination also have branches. Each line has SA0 and SA1 faults.
-Fault collapsing: structural equivalence classes are merged with union-find, keeping an input-side representative.
-Fault simulation: parallel-pattern and parallel-fault simulation process up to 64 patterns or faults at once. Serial and deductive simulators are also implemented.
-Random phase: batches of 64 random patterns run until a batch detects no new fault.
-PODEM: remaining faults are targeted using five-valued logic (0, 1, X, D, D'), objective and backtrace, and backtracking. Branches where the fault cannot be activated or propagated are pruned. A fault is undetectable only if the search is exhausted, and aborted if a limit is reached.
-X-fill and compaction: unused inputs are filled, then reverse-order fault simulation removes redundant patterns.
-Project structure
-main.cpp            command line and program flow
-include/            header files
-src/parser/         scanner and parser
-src/circuit/        circuit model
-src/simulation/     logic and fault simulation
-src/fault/          lines, fault list, collapsing, injection, results
-src/atpg/           five-valued logic, PODEM, validation, ATPG flow
-src/patterns/       X-fill and compaction
-src/reporting/      coverage and reports
-benchmarks/         netlists
-tests/              module tests
-Testing
-powershell
+- **Text report (`.report.txt`):** Contains circuit statistics, fault information, test generation results, coverage analysis, a detection table, and generated test vectors.
+- **JSON report (`.report.json`):** Provides structured results under the following top-level keys:
+  - `circuit`
+  - `faults`
+  - `atpg`
+  - `coverage`
+  - `detection_table`
+  - `vectors`
+
+### Coverage Metrics
+
+Let:
+
+- **D** = Number of detected faults.
+- **U** = Number of proven undetectable faults.
+- **A** = Number of aborted faults.
+- **T** = Total evaluated faults (`T = D + U + A`).
+
+The reported metrics are:
+
+| Metric | Formula | Description |
+|---|---|---|
+| Fault Coverage (FC) | `D / T × 100` | Percentage of all evaluated faults detected. |
+| Test Coverage (TC) | `D / (T - U) × 100` | Percentage of detectable or unresolved faults detected. |
+| ATPG Effectiveness (AE) | `(D + U) / T × 100` | Percentage of faults whose status was resolved. |
+
+In `faultsim` mode, faults not detected by the supplied vectors are counted as aborted because the mode does not attempt to prove them undetectable.
+
+## Algorithms
+
+1. **Parsing:** A scanner produces tokens, and a recursive-descent parser builds the circuit. Errors carry an error code and, where applicable, a line number.
+
+2. **Levelization:** Kahn's topological sorting algorithm determines the evaluation order and gate levels while detecting combinational loops.
+
+3. **Line and Fault Generation:** Every net has a stem. Nets with multiple destinations also have branches. Each line is assigned SA0 and SA1 faults.
+
+4. **Fault Collapsing:** Structural equivalence classes are merged using a union-find data structure, retaining an input-side representative.
+
+5. **Fault Simulation:** Parallel-pattern and parallel-fault simulation process up to 64 patterns or faults at once. Serial and deductive fault simulators are also implemented.
+
+6. **Random Pattern Generation:** Batches of 64 random patterns are generated until a batch detects no new faults.
+
+7. **PODEM:** Remaining faults are targeted using five-valued logic (`0`, `1`, `X`, `D`, `D'`), objective selection, backtrace, and backtracking. Branches where the fault cannot be activated or propagated are pruned. A fault is classified as undetectable only when the search is exhausted; otherwise, reaching a configured limit results in an aborted status.
+
+8. **X-Filling and Pattern Compaction:** Don't-care inputs are filled with zero or random values. Reverse-order fault simulation then removes redundant patterns.
+
+## Project Structure
+
+```text
+FaTA-G/
+├── main.cpp              # Command-line interface and program orchestration
+├── include/              # Header files
+├── src/
+│   ├── parser/           # Scanner and parser
+│   ├── circuit/          # Circuit representation and levelization
+│   ├── simulation/       # Logic and fault simulation
+│   ├── fault/            # Lines, faults, collapsing, injection, and results
+│   ├── atpg/             # Five-valued logic, PODEM, validation, and ATPG flow
+│   ├── patterns/         # X-filling and pattern compaction
+│   └── reporting/        # Coverage analysis and report generation
+├── benchmarks/           # Benchmark netlists
+└── tests/                # Module and integration tests
+```
+
+## Testing
+
+Run the integration test script from the project root using PowerShell:
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\run_integration_tests.ps1
+```
 
-The script builds the tool and checks c17 results, main options and exit codes.
+The script builds the tool and checks `c17` results, command-line options, and exit codes.
 
-Status
+## Project Status
 
-Verified on c17: 17 lines, 34 faults, 22 collapsed faults and 100% fault coverage. The larger ISCAS'85 circuits have not been benchmarked yet.
+Verified on the `c17` benchmark:
 
-Limitations
-Sequential circuits (DFF) are not supported.
-vdd and gnd constants are not supported.
+- 17 lines.
+- 34 uncollapsed faults.
+- 22 faults after equivalence collapsing.
+- 100% fault coverage.
+
+Larger ISCAS'85 benchmark circuits have not yet been benchmarked.
+
+## Limitations
+
+- Sequential circuits (`DFF`) are not supported.
+- `vdd` and `gnd` constants are not supported.
