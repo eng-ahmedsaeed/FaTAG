@@ -2,3 +2,8 @@ FaTA-G_Development_Plan.pdf
 include.zip
 .gitignore
 src.zip
+
+*.exe
+*.o
+*.report.txt
+*.report.json

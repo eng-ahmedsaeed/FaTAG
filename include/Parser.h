@@ -6,12 +6,21 @@
 #include "Scanner.h"
 #include "Circuit.h"
 #include "Common.h"
+// [Stage 6 & 7 change]
+#include <memory>
+#include <vector>
 
 class Parser
 {
 private:
     Scanner scanner;
     Token token;
+    // [Stage 6 & 7 change] begin: owns all tree nodes (no leaks) and remembers
+    // the line of the last token. Do not call deleteTree() on getSyntaxTree().
+    std::vector<std::unique_ptr<Node<Token>>> nodes;
+    int lastLine = 1;
+    Node<Token> *makeNode(const Token &value);
+    // [Stage 6 & 7 change] end
     Node<Token> *syntaxtree;
 
     void syntaxError(ErrorCode errorCode, string message);

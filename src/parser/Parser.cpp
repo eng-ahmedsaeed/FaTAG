@@ -16,6 +16,13 @@ Parser::Parser(const std::string &source)
     syntaxtree = program();
 }
 
+// [Stage 6 & 7 change]: nodes are created here and freed automatically
+Node<Token> *Parser::makeNode(const Token &value)
+{
+    nodes.push_back(std::unique_ptr<Node<Token>>(new Node<Token>(value)));
+    return nodes.back().get();
+}
+
 // ================= GET SYNTAX TREE =================
 
 Node<Token> *Parser::getSyntaxTree() const
@@ -45,11 +52,19 @@ void Parser::match(TokenType type, ErrorCode errorCode, string message)
     {
         if (token.type != TokenType::END_OF_FILE)
         {
+            lastLine = token.line; // [Stage 6 & 7 change]
             token = scanner.popToken();
         }
     }
     else
     {
+        // [Stage 6 & 7 change]: a token missing at the end of a line is
+        // reported on that line, not on the next one.
+        if (type != TokenType::END_OF_FILE &&
+            (token.line > lastLine || token.type == TokenType::END_OF_FILE))
+        {
+            throw runtime_error(formatError(Status{errorCode, lastLine, message}));
+        }
         syntaxError(errorCode, message);
     }
 }
@@ -69,7 +84,7 @@ Node<Token> *Parser::program()
 
 Node<Token> *Parser::statement_list()
 {
-    Node<Token> *N = new Node<Token>(
+    Node<Token> *N = makeNode( // [Stage 6 & 7 change]
         Token(TokenType::STATEMENT_LIST, "STATEMENT_LIST", 0, 0));
 
     while (token.type == TokenType::INPUT ||
@@ -112,21 +127,21 @@ Node<Token> *Parser::statement()
 
 Node<Token> *Parser::input_declaration()
 {
-    Node<Token> *N = new Node<Token>(token);
+    Node<Token> *N = makeNode(token); // [Stage 6 & 7 change]
 
     match(TokenType::INPUT, ErrorCode::E02, "Expected INPUT");
 
     Token left = token;
     match(TokenType::LEFT_BRACKET, ErrorCode::E02, "Expected '('");
-    N->addChild(new Node<Token>(left));
+    N->addChild(makeNode(left)); // [Stage 6 & 7 change]
 
     Token wire = token;
     match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
-    N->addChild(new Node<Token>(wire));
+    N->addChild(makeNode(wire)); // [Stage 6 & 7 change]
 
     Token right = token;
     match(TokenType::RIGHT_BRACKET, ErrorCode::E02, "Expected ')'");
-    N->addChild(new Node<Token>(right));
+    N->addChild(makeNode(right)); // [Stage 6 & 7 change]
 
     return N;
 }
@@ -135,21 +150,21 @@ Node<Token> *Parser::input_declaration()
 
 Node<Token> *Parser::output_declaration()
 {
-    Node<Token> *N = new Node<Token>(token);
+    Node<Token> *N = makeNode(token); // [Stage 6 & 7 change]
 
     match(TokenType::OUTPUT, ErrorCode::E02, "Expected OUTPUT");
 
     Token left = token;
     match(TokenType::LEFT_BRACKET, ErrorCode::E02, "Expected '('");
-    N->addChild(new Node<Token>(left));
+    N->addChild(makeNode(left)); // [Stage 6 & 7 change]
 
     Token wire = token;
     match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
-    N->addChild(new Node<Token>(wire));
+    N->addChild(makeNode(wire)); // [Stage 6 & 7 change]
 
     Token right = token;
     match(TokenType::RIGHT_BRACKET, ErrorCode::E02, "Expected ')'");
-    N->addChild(new Node<Token>(right));
+    N->addChild(makeNode(right)); // [Stage 6 & 7 change]
 
     return N;
 }
@@ -158,13 +173,13 @@ Node<Token> *Parser::output_declaration()
 
 Node<Token> *Parser::gate_assignment()
 {
-    Node<Token> *N = new Node<Token>(token);
+    Node<Token> *N = makeNode(token); // [Stage 6 & 7 change]
 
     match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
 
     Token equal = token;
     match(TokenType::EQUAL, ErrorCode::E02, "Expected '='");
-    N->addChild(new Node<Token>(equal));
+    N->addChild(makeNode(equal)); // [Stage 6 & 7 change]
 
     N->addChild(gate_call());
 
@@ -179,13 +194,13 @@ Node<Token> *Parser::gate_call()
 
     Token left = token;
     match(TokenType::LEFT_BRACKET, ErrorCode::E02, "Expected '('");
-    N->addChild(new Node<Token>(left));
+    N->addChild(makeNode(left)); // [Stage 6 & 7 change]
 
     N->addChild(input_list());
 
     Token right = token;
     match(TokenType::RIGHT_BRACKET, ErrorCode::E02, "Expected ')'");
-    N->addChild(new Node<Token>(right));
+    N->addChild(makeNode(right)); // [Stage 6 & 7 change]
 
     return N;
 }
@@ -207,7 +222,7 @@ Node<Token> *Parser::gate_type()
     case TokenType::NOT:
     case TokenType::BUFF:
 
-        N = new Node<Token>(token);
+        N = makeNode(token); // [Stage 6 & 7 change]
 
         match(token.type, ErrorCode::E01, "Expected gate type");
 
@@ -224,7 +239,7 @@ Node<Token> *Parser::gate_type()
 // ================= INPUT LIST =================
 Node<Token> *Parser::input_list()
 {
-    Node<Token> *list = new Node<Token>(
+    Node<Token> *list = makeNode( // [Stage 6 & 7 change]
         Token(TokenType::END_OF_FILE, "INPUT_LIST", 0, 0));
 
     // Allow empty input list
@@ -242,7 +257,7 @@ Node<Token> *Parser::input_list()
         match(TokenType::COMMA, ErrorCode::E02,
               "Expected comma in input list");
 
-        list->addChild(new Node<Token>(comma));
+        list->addChild(makeNode(comma)); // [Stage 6 & 7 change]
         list->addChild(identifier());
     }
 
@@ -255,7 +270,7 @@ Node<Token> *Parser::identifier()
 {
     Node<Token> *N;
 
-    N = new Node<Token>(token);
+    N = makeNode(token); // [Stage 6 & 7 change]
 
     match(TokenType::WIRE, ErrorCode::E02, "Expected wire identifier");
 

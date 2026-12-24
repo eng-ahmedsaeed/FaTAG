@@ -1,4 +1,3 @@
-
 #include "ATPGValidator.h"
 
 #include <stdexcept>
@@ -109,6 +108,10 @@ ATPGFaultResult ATPGValidator::validateOne(
         else if (value == Logic5Value::ONE) {
             pattern.push_back(LogicValue::ONE);
         }
+        // [Stage 6 & 7 change]: accept X (don't care)
+        else if (value == Logic5Value::X) {
+            pattern.push_back(LogicValue::X);
+        }
         else {
             result.status = ATPGValidationStatus::VALIDATION_FAILED;
             result.message = "Pattern contains an unknown or non-binary value.";
@@ -122,7 +125,8 @@ ATPGFaultResult ATPGValidator::validateOne(
 
     FaultSimulator simulator(circuit_, lines_, faults);
 
-    FaultResults simulation = simulator.simulate(patterns, false);
+    // [Stage 6 & 7 change]: use the parallel-fault simulator
+    FaultResults simulation = simulator.simulateParallelFault(patterns, false);
 
     if (simulation.get(fault.id).detected) {
         result.status = ATPGValidationStatus::DETECTED;

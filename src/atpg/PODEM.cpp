@@ -1,4 +1,3 @@
-
 #include "PODEM.h"
 
 #include <algorithm>
@@ -672,6 +671,18 @@ PODEMResult PODEM::generateTest(const Fault& fault) {
         if (outputHasD(state))
             return SearchResult::FOUND;
 
+        // [Stage 6 & 7 change] begin: stop branches that can never detect the fault
+        const int good = toBit(state.nets[line.source_net_id], false);
+        const int stuck = fault.stuck_at == StuckAtValue::SA0 ? 0 : 1;
+
+        if (good == stuck)                  // cannot activate
+            return SearchResult::EXHAUSTED;
+
+        if (good >= 0 &&                    // activated, but cannot propagate
+            getDFrontier(circuit_, fault, line, state).empty())
+            return SearchResult::EXHAUSTED;
+        // [Stage 6 & 7 change] end
+
         Objective objective;
 
         bool hasObjective = chooseObjective(
@@ -765,63 +776,8 @@ PODEMResult PODEM::generateTest(const Fault& fault) {
         return result;
     }
 
-    // Complete remaining don't-care inputs and verify the final pattern.
-    std::function<bool(std::size_t)> complete;
-
-    complete = [&](std::size_t index) -> bool {
-        // Completing don't-care inputs is also part of the search and
-        // must obey the same time/backtrack limits.
-        if (!withinLimits(options_, result.backtracks, start)) {
-            aborted = true;
-            return false;
-        }
-
-        if (index == result.pattern.size()) {
-            return outputHasD(imply(
-                circuit_,
-                fault,
-                line,
-                result.pattern
-            ));
-        }
-
-        if (result.pattern[index] != Logic5Value::X)
-            return complete(index + 1);
-
-        result.pattern[index] = Logic5Value::ZERO;
-
-        if (complete(index + 1))
-            return true;
-
-        if (aborted) {
-            result.pattern[index] = Logic5Value::X;
-            return false;
-        }
-
-        // Trying the alternate binary value is a backtrack.
-        ++result.backtracks;
-        if (!withinLimits(options_, result.backtracks, start)) {
-            aborted = true;
-            result.pattern[index] = Logic5Value::X;
-            return false;
-        }
-
-        result.pattern[index] = Logic5Value::ONE;
-
-        if (complete(index + 1))
-            return true;
-
-        result.pattern[index] = Logic5Value::X;
-        return false;
-    };
-
-    if (!complete(0)) {
-        result.status = PODEMStatus::ABORTED;
-        result.message = aborted
-            ? "PODEM completion reached a configured search limit."
-            : "A discrepancy was found, but no binary completion was validated.";
-        return result;
-    }
+    // [Stage 6 & 7 change]: removed the block that filled the don't-care inputs.
+    // They stay X here and Stage 6 fills them (--fill).
 
     result.status = PODEMStatus::DETECTED;
     result.message = "A detecting pattern was generated.";
