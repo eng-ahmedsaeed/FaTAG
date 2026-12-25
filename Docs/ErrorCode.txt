@@ -1,0 +1,11 @@
+Code	Condition
+E01	Unknown gate type
+E02	Malformed line (missing parenthesis, =, empty argument, etc.)
+E03	Wrong input count for the gate (e.g. NOT with 2 inputs, any gate with 0)
+E04	Duplicate driver: net defined by more than one gate, or by a gate and INPUT
+E05	Undriven net: used as an input but never defined or declared INPUT
+E06	OUTPUT declared for a net that does not exist
+E07	Combinational loop
+E08	Duplicate INPUT or OUTPUT declaration
+E09	No INPUT or no OUTPUT declared
+E10	Unsupported construct (e.g. DFF without scan mode)

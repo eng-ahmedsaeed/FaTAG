@@ -1,0 +1,11 @@
+# Deliberately written out of topological order.
+INPUT(A)
+INPUT(B)
+INPUT(C)
+OUTPUT(Y)
+OUTPUT(Z)
+
+Y = XOR(N2, N1)
+N2 = OR(N1, C)
+N1 = AND(A, B)
+Z = NOT(Y)

@@ -1,0 +1,6 @@
+# E04: Y is driven by two gates
+INPUT(A)
+INPUT(B)
+OUTPUT(Y)
+Y = AND(A, B)
+Y = OR(A, B)

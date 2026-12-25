@@ -1,0 +1,6 @@
+# A primary input can also be a primary output.
+INPUT(A)
+INPUT(B)
+OUTPUT(A)
+OUTPUT(Y)
+Y = OR(A, B)

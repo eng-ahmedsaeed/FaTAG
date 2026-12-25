@@ -1,0 +1,4 @@
+# E03: AND requires at least two inputs
+INPUT(A)
+OUTPUT(Y)
+Y = AND(A)

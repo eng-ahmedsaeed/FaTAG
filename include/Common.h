@@ -107,14 +107,27 @@ inline const char* errorDescription(ErrorCode c) {
 //   ERROR <code> line <n>: <message>
 // Example: ERROR E01 line 12: Unknown gate type: FOO
 // The description is always shown; any extra detail in Status::message is appended.
-inline std::string formatError(const Status& s) {
+inline std::string formatError(const Status& s)
+{
     std::string out = "ERROR ";
     out += errorCodeToString(s.code);
-    out += " line " + std::to_string(s.line) + ": ";
-    out += errorDescription(s.code);
-    if (!s.message.empty()) {
-        out += ": " + s.message;
+
+    if (s.line > 0)
+    {
+        out += " line " + std::to_string(s.line);
     }
+
+    out += ": ";
+
+    if (!s.message.empty())
+    {
+        out += s.message;
+    }
+    else
+    {
+        out += errorDescription(s.code);
+    }
+
     return out;
 }
 

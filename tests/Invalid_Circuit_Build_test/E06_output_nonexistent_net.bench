@@ -1,0 +1,3 @@
+# E06: Y is declared OUTPUT but is neither INPUT nor gate-driven
+INPUT(A)
+OUTPUT(Y)

@@ -1,0 +1,4 @@
+# E08: duplicate INPUT declaration
+INPUT(A)
+INPUT(A)
+OUTPUT(A)
