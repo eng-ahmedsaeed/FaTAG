@@ -20,7 +20,7 @@ g++ -std=c++17 -O2 -Iinclude main.cpp (Get-ChildItem src -Recurse -Filter *.cpp)
 ### Linux / macOS
 
 ```bash
-g++ -std=c++17 -O2 -Iinclude main.cpp src/*/*.cpp -o fata-g
+g++ -std=c++17 -O2 -Iinclude main.cpp $(find src -name "*.cpp") -o fata-g
 ```
 
 ### Using CMake
@@ -144,9 +144,9 @@ In `faultsim` mode, faults not detected by the supplied vectors are counted as a
 
 4. **Fault Collapsing:** Structural equivalence classes are merged using a union-find data structure, retaining an input-side representative.
 
-5. **Fault Simulation:** Parallel-pattern and parallel-fault simulation process up to 64 patterns or faults at once. Serial and deductive fault simulators are also implemented.
+5. **Fault Simulation:** The tool implements parallel-pattern and parallel-fault simulation, processing up to 64 patterns or faults per batch, respectively. Serial and deductive fault simulation are also supported.
 
-6. **Random Pattern Generation:** Batches of 64 random patterns are generated until a batch detects no new faults.
+6. **Random Pattern Generation:** Random input patterns are generated in batches of 64. Pattern generation stops when a batch detects no additional faults, or when the configured run time is reached.
 
 7. **PODEM:** Remaining faults are targeted using five-valued logic (`0`, `1`, `X`, `D`, `D'`), objective selection, backtrace, and backtracking. Branches where the fault cannot be activated or propagated are pruned. A fault is classified as undetectable only when the search is exhausted; otherwise, reaching a configured limit results in an aborted status.
 
@@ -170,6 +170,8 @@ FaTA-G/
 └── tests/                # Module and integration tests
 ```
 
+
+
 ## Testing
 
 Run the integration test script from the project root using PowerShell:
@@ -178,18 +180,96 @@ Run the integration test script from the project root using PowerShell:
 powershell -ExecutionPolicy Bypass -File .\run_integration_tests.ps1
 ```
 
-The script builds the tool and checks `c17` results, command-line options, and exit codes.
+The integration tests build the tool and verify the `c17` benchmark results, command-line options, and expected exit codes.
+
+The project also includes module-level tests under the `tests/` directory.
+
+## Benchmarking and Independent Validation
+
+In addition to the integration tests, FaTA-G provides scripts to run the ISCAS'85 benchmark suite and independently validate the generated fault-detection results.
+
+### Prerequisites
+
+- Windows with PowerShell.
+- A C++17-compatible compiler (`g++`) available in `PATH`.
+- Python 3 installed and available in `PATH`.
+- The ISCAS'85 benchmark files available under `benchmarks/ISCAS85/`.
+
+Run all commands from the project root.
+
+### 1. Run the ISCAS'85 Benchmarks
+
+Execute:
+
+```powershell
+.\run_all_benchmarks.ps1
+```
+
+The script automatically:
+
+1. Finds the `.bench` files under `benchmarks/ISCAS85/`.
+2. Compiles FaTA-G using `g++` and C++17.
+3. Runs ATPG on each benchmark with a 120-second time limit.
+4. Generates text and JSON reports.
+5. Records execution logs and benchmark summaries.
+
+**Output location:**
+
+```text
+benchmark_results/
+└── FATAG_reports/
+    ├── benchmark_summary.csv
+    ├── [benchmark-specific reports]
+    └── [execution logs]
+```
+
+### 2. Run the Independent Python Validation
+
+After completing the benchmark runs, execute:
+
+```powershell
+.\run_Py_Sim.ps1
+```
+
+This script runs the independent Python fault simulator:
+
+```text
+tests/Independent_python_sim/independent_bench_fault_simulator.py
+```
+
+The independent simulator evaluates the benchmark circuits and compares its fault-detection results against the FaTA-G reports.
+
+**Validation output location:**
+
+```text
+benchmark_results/
+└── FATAG_reports/
+    └── Python simulator report/
+        └── [generated validation results]
+```
+
+### 3. Review the Results
+
+After both scripts finish:
+
+- Check `benchmark_summary.csv` for the benchmark execution summary.
+- Inspect the generated FaTA-G text and JSON reports.
+- Review the Python simulator reports for independent validation results.
+- Check the execution logs for any failed runs or errors.
+
+**Important:** The independent validation checks the agreement between the reported fault detections and the independent simulator. It does not, by itself, prove PODEM completeness, correctness of all fault-collapsing classes, or 100% fault coverage.
 
 ## Project Status
 
-Verified on the `c17` benchmark:
+The tool has been verified using the `c17` benchmark and evaluated on larger ISCAS'85 benchmark circuits.
 
-- 17 lines.
-- 34 uncollapsed faults.
-- 22 faults after equivalence collapsing.
-- 100% fault coverage.
+- `c17`: 17 lines, 34 uncollapsed faults, and 22 faults after equivalence collapsing.
+- The `c17` benchmark achieved 100% fault coverage.
+- Larger benchmark evaluation covered nine ISCAS'85 circuits: `c17`, `c432`, `c880`, `c1908`, `c2670`, `c3540`, `c5315`, `c6288`, and `c7552`.
+- Automated benchmark execution and report generation were validated for all nine circuits.
+- Independent fault-simulation validation was performed against the generated detection results.
 
-Larger ISCAS'85 benchmark circuits have not yet been benchmarked.
+See the project report for detailed benchmark results and validation methodology.
 
 ## Limitations
 
