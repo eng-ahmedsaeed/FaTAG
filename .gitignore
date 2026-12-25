@@ -7,3 +7,5 @@ src.zip
 *.o
 *.report.txt
 *.report.json
+
+/benchmark_results/FATAG_reports/Python simulator report/

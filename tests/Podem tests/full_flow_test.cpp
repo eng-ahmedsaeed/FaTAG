@@ -5,7 +5,7 @@
 #include <utility>
 
 #include "Scanner.h"
-#include "Parser.h"
+#include "../../include/Parser.h"
 #include "FaultGenerator.h"
 #include "FaultCollapser.h"
 #include "PODEM.h"
